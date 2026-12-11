@@ -11,3 +11,4 @@ __pycache__/
 benchmarks/
 
 AGENTS.md.DS_Store
+.DS_Store
