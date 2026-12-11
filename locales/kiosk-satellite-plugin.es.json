@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "respeaker-xvf3800-led-state",
   "name": "Voice Ring – LED status for reSpeaker XVF3800",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
   "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",

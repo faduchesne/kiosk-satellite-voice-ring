@@ -10,5 +10,5 @@ __pycache__/
 .internal/
 benchmarks/
 
-AGENTS.md.DS_Store
+AGENTS.md
 .DS_Store

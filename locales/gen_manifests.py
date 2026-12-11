@@ -10,7 +10,7 @@ import json
 import pathlib
 
 LANGS = ("en", "fr", "es")
-DEFAULT_LANG = "fr"   # the manifest at the root, the one releases are built from
+DEFAULT_LANG = "en"   # the manifest at the root, the one releases are built from
 
 DESCRIPTION = {
     "en": "Colors the LED ring of a reSpeaker XVF3800 USB microphone plugged into the kiosk according to Voice Satellite's state (idle, listening, thinking, answering), and lets you set the microphone's output levels.",
@@ -166,7 +166,7 @@ def build(lang):
         "apiVersion": 1,
         "id": "respeaker-xvf3800-led-state",
         "name": "Voice Ring – LED status for reSpeaker XVF3800",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "minAndroidSdk": 24,
         "minAppVersion": "2026.11.14",
         "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",
@@ -192,11 +192,11 @@ def main():
                 assert s["default"] in s["options"] and len(set(s["options"])) == len(s["options"]), s["key"]
         (root / f"kiosk-satellite-plugin.{lang}.json").write_text(
             json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print("écrit", f"kiosk-satellite-plugin.{lang}.json", len(manifest["settings"]), "réglages")
+        print("wrote", f"kiosk-satellite-plugin.{lang}.json,", len(manifest["settings"]), "settings")
         if lang == DEFAULT_LANG:
             (root.parent / "kiosk-satellite-plugin.json").write_text(
                 json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            print("écrit kiosk-satellite-plugin.json (langue par défaut :", lang + ")")
+            print("wrote kiosk-satellite-plugin.json (default language:", lang + ")")
 
 
 if __name__ == "__main__":

@@ -38,8 +38,8 @@ for lang in languages:
             if setting['key'].endswith('Effect'):
                 for label in setting['options']:
                     assert f'"{label}"' in msg_source, f'{lang}: Msg.java does not know "{label}"'
-french = json.loads((root / 'locales' / 'kiosk-satellite-plugin.fr.json').read_text(encoding='utf-8'))
-assert manifest == french, 'kiosk-satellite-plugin.json must be the French manifest (run python3 locales/gen_manifests.py)'
+english = json.loads((root / 'locales' / 'kiosk-satellite-plugin.en.json').read_text(encoding='utf-8'))
+assert manifest == english, 'kiosk-satellite-plugin.json must be the English manifest (run python3 locales/gen_manifests.py)'
 print('manifests ok')
 
 # 2. The plugin's logic, compiled against the SDK and the Android platform.

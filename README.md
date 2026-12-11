@@ -1,155 +1,176 @@
 # Voice Ring – LED status for reSpeaker XVF3800
 
-<p align="center"><img src="assets/icon.png" alt="Icône de Voice Ring" width="128" /></p>
+<p align="center"><img src="assets/icon.png" alt="Voice Ring icon" width="128" /></p>
 
-Un plugin pour [Kiosk Satellite](https://kiosksatellite.com) qui allume l'anneau de LEDs d'un micro USB **reSpeaker XVF3800** branché sur ton kiosk selon ce que fait Voice Satellite : repos, écoute, réflexion, réponse. Il règle aussi les niveaux d'entrée du micro.
+A plugin for [Kiosk Satellite](https://kiosksatellite.com) that lights the LED ring of a **reSpeaker XVF3800** USB microphone plugged into your kiosk according to what Voice Satellite is doing: idle, listening, thinking, answering. It also sets the microphone's input levels.
 
-*English: a Kiosk Satellite plugin that drives the LED ring of a reSpeaker XVF3800 from the Voice Satellite state. The settings page is in French by default; an English build is one command away (see [Langues](#langues)).*
+Not affiliated with Seeed Studio, XMOS or Kiosk Satellite.
 
-Sans lien avec Seeed Studio, XMOS ni Kiosk Satellite.
+*Français : la documentation en français se trouve [plus bas](#documentation-en-français).*
 
 ## Installation
 
-### Community Plugins (recommandé)
+### Community Plugins (recommended)
 
-Voice Ring est listé dans [Community Plugins](https://kiosksatellite.com/plugins/). Le bouton ci-dessous l'ouvre dans ton Kiosk Satellite pour l'installer.
+Voice Ring is listed in [Community Plugins](https://kiosksatellite.com/plugins/). The button below opens it in your Kiosk Satellite so you can install it.
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=faduchesne/kiosk-satellite-voice-ring)
 
-Ou cherche `Voice Ring` dans **Settings > Plugin Manager > Browse plugins** de Kiosk Satellite.
+Or search for `Voice Ring` in **Settings > Plugin Manager > Browse plugins** in Kiosk Satellite.
 
-### Manuelle
+### Manual
 
-1. Ouvre **Settings > Plugin Manager** dans Kiosk Satellite et active **Enable Plugins**.
-2. Choisis **Add plugin**, colle `https://github.com/faduchesne/kiosk-satellite-voice-ring` et choisis **Preview**.
-3. Relis le plugin et choisis **Trust and install**.
+1. Open **Settings > Plugin Manager** in Kiosk Satellite and turn on **Enable Plugins**.
+2. Choose **Add plugin**, paste `https://github.com/faduchesne/kiosk-satellite-voice-ring` and choose **Preview**.
+3. Review the plugin and choose **Trust and install**.
 
-## Prérequis
+## Requirements
 
-- Un reSpeaker XVF3800 (USB `2886:001a`) branché sur le kiosk.
-- Kiosk Satellite 2026.11.14 ou plus récent, avec le Voice Satellite natif activé.
-- Android demande une fois l'accès USB au micro. Coche « Toujours utiliser pour cet appareil ».
+- A reSpeaker XVF3800 (USB `2886:001a`) plugged into the kiosk.
+- Kiosk Satellite 2026.11.14 or newer, with the built-in Voice Satellite turned on.
+- Android asks once for USB access to the microphone. Tick "Always use for this device".
 
-L'anneau de LEDs demande le firmware 2.0.x du micro.
+The LED ring needs microphone firmware 2.0.x.
 
-## Ce que fait le plugin
+## What it does
 
-- Suit le `voice.state` de Kiosk Satellite (aucune entité Home Assistant à choisir).
-- Envoie l'effet, la couleur et la luminosité des LEDs au micro par USB (transferts de contrôle constructeur, les mêmes commandes que `xvf_host` de XMOS).
-- Prend la main sur l'animation d'origine du micro : avec **Par défaut (au repos)** sur Éteint, l'anneau reste noir tant que l'assistant n'en a pas besoin.
-- Envoie les deux réglages de niveau audio à la connexion du micro et à chaque modification.
-- Réapplique tout au démarrage du plugin et quand le micro est rebranché. Rien n'est enregistré dans la mémoire flash du micro : débranché, il revient aux valeurs d'usine jusqu'au prochain démarrage du plugin.
+- Follows Kiosk Satellite's `voice.state` (no Home Assistant entity to pick).
+- Sends the LED effect, color and brightness to the microphone over USB (vendor control transfers, the same commands as XMOS's `xvf_host`).
+- Takes over the microphone's own animation: with **By default (idle)** set to Off, the ring stays dark until the assistant needs it.
+- Sends the two audio level settings when the microphone connects and whenever you change them.
+- Applies everything again when the plugin starts and when the microphone is replugged. Nothing is written to the microphone's flash memory: unplugged, it returns to its factory values until the plugin next starts.
 
-## Réglages
+## Settings
 
-| Groupe | Réglage | Rôle |
+| Group | Setting | What it does |
 | --- | --- | --- |
-| LEDs | Laisser le plugin contrôler les LEDs | Désactivé : aucune commande LED n'est envoyée, le micro fait ce qu'il veut. Les niveaux audio restent appliqués |
-| LEDs | LEDs allumées | Désactivé : les LEDs restent noires quoi que fasse l'assistant. Équivaut à l'interrupteur Home Assistant |
-| LEDs | À l'arrêt du plugin | Éteindre les LEDs (par défaut) ou les laisser telles quelles |
-| Par défaut (au repos), À l'écoute, Réflexion, Réponse | Effet et couleur | Éteint, Respiration, Fixe ou Arc-en-ciel, plus une couleur (utilisée par Respiration et Fixe) |
-| Mode nuit | Éteindre les LEDs la nuit, Début de la nuit, Fin de la nuit | Garde les LEDs noires entre deux heures (`HH:MM`, peut passer minuit) |
-| Apparence | Luminosité | De 1 à 255, envoyée au micro comme luminosité des LEDs. La couleur n'est jamais modifiée. La documentation du micro ne cite que Respiration et Arc-en-ciel pour ce réglage : vérifie-le en Fixe |
-| Apparence | Inverser rouge et bleu | À activer si les couleurs sortent avec le rouge et le bleu échangés |
-| Niveau audio | Gain de sortie du canal ASR | `AEC_ASROUTGAIN`, le gain fixe du canal 2 du micro (1,0 = usine). Baisse-le si le son sature |
-| Niveau audio | Gain des micros avant traitement | `AUDIO_MGR_MIC_GAIN` (90 = usine). Le seul gain qui agit avant l'écrêtage du micro |
+| LEDs | Let the plugin control the LEDs | Off: no LED command is sent and the microphone does what it wants. Audio levels are still applied |
+| LEDs | LEDs on | Off: the LEDs stay dark whatever the assistant does. Same as the Home Assistant switch |
+| LEDs | When the plugin stops | Turn the LEDs off (default) or leave them as they are |
+| By default (idle), Listening, Thinking, Answering | Effect and color | Off, Breathing, Solid or Rainbow, plus a color (used by Breathing and Solid) |
+| Night mode | Turn the LEDs off at night, Night starts, Night ends | Keeps the LEDs dark between two times (`HH:MM`, may span midnight) |
+| Look | Brightness | 1 to 255, sent to the microphone as its LED brightness. The color itself is never changed. The microphone's documentation only mentions Breathing and Rainbow for this setting: check it with Solid |
+| Look | Swap red and blue | Turn it on if the colors come out with red and blue exchanged |
+| Audio level | Output gain of the ASR channel | `AEC_ASROUTGAIN`, the fixed gain of the microphone's channel 2 (1.0 = factory). Lower it if the sound clips |
+| Audio level | Microphone gain before processing | `AUDIO_MGR_MIC_GAIN` (90 = factory). The only gain that acts before the microphone clips |
 
-Par défaut : éteint au repos, bleu fixe à l'écoute, bleu en respiration pendant la réflexion, vert fixe pendant la réponse. La réflexion est brève, souvent environ une seconde : donne-lui une couleur à elle, par exemple orange, si tu veux la voir.
+Defaults: dark when idle, solid blue while listening, breathing blue while thinking, solid green while answering. Thinking is short, often about a second: give it a color of its own, for example orange, if you want to see it.
 
 ## Home Assistant
 
-Avec ESPHome activé dans Kiosk Satellite, deux entités apparaissent dans Home Assistant et dans les Relevés du plugin :
+With ESPHome turned on in Kiosk Satellite, two entities appear in Home Assistant and on the plugin's page in Kiosk Satellite:
 
-- **LEDs**, un interrupteur : identique au réglage *LEDs allumées*.
-- **Effet des LEDs (repos)**, un sélecteur : identique à l'effet par défaut. Ses noms suivent la langue du kiosk.
+- **LEDs**, a switch: same as the *LEDs on* setting.
+- **LED effect (idle)**, a select: same as the default effect. Its names follow the kiosk's language.
 
-Une modification faite depuis Home Assistant est enregistrée dans les réglages du plugin.
+A change made from Home Assistant is saved in the plugin's settings.
 
-## Langues
+## Languages
 
-Français, anglais et espagnol.
+English, French and Spanish.
 
-- Ce que le plugin affiche pendant qu'il tourne (ligne d'état, noms des entités Home Assistant) **suit la langue du kiosk**. Toute autre langue passe en anglais.
-- Le texte de la **page de réglages** ne peut pas suivre la langue du kiosk : le SDK 1 des plugins n'a pas de manifeste traduit, donc un seul texte est figé à la compilation. Le plugin publié est **en français**. Pour avoir la page dans une autre langue, compile ta propre version : voir ci-dessous.
+- What the plugin shows while it runs (status line, Home Assistant entity names) **follows the kiosk's language**. Any other language falls back to English.
+- The text of the **settings page** cannot follow the kiosk's language: plugin SDK 1 has no translated manifest, so a single text is fixed when the plugin is built. The published plugin is **in English**. For the settings page in French or Spanish, build your own copy: see below.
 
-### Construire sa version dans sa langue
+### Build your own language version
 
-Il faut compiler le plugin toi-même, une fois. Compte une dizaine de minutes, surtout pour installer le SDK Android.
+You build the plugin yourself, once. Allow about ten minutes, mostly to install the Android SDK.
 
-**1. Installer les outils** (une seule fois)
+**1. Install the tools** (once)
 
-- Python 3 et un JDK 17 ou plus récent.
-- Un SDK Android avec la plateforme 35 et les build-tools 35.0.0, et la variable `ANDROID_HOME` qui pointe dessus.
+- Python 3 and JDK 17 or newer.
+- An Android SDK with platform 35 and build-tools 35.0.0, and `ANDROID_HOME` pointing to it.
 
-Exemple sur macOS avec Homebrew (le dossier peut varier, `brew --prefix` t'aide à le trouver) :
+Example on macOS with Homebrew (the folder may differ; `brew --prefix` helps you find it):
 
 ```sh
 brew install --cask android-commandlinetools temurin
 export ANDROID_HOME="$(brew --prefix)/share/android-commandlinetools"
 SDKM="$(command -v sdkmanager || find "$ANDROID_HOME" -name sdkmanager -type f | head -1)"
 yes | "$SDKM" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+export JAVA_HOME="$(/usr/libexec/java_home)"
 ```
 
-**2. Récupérer le code**
+**2. Get the code**
 
 ```sh
 git clone https://github.com/faduchesne/kiosk-satellite-voice-ring
 cd kiosk-satellite-voice-ring
 ```
 
-**3. Compiler dans ta langue** : `en` pour l'anglais, `es` pour l'espagnol, `fr` pour le français.
+**3. Build in your language**: `en` for English, `es` for Spanish, `fr` for French.
 
 ```sh
-./build-lang.sh en
+./build-lang.sh fr
 ```
 
-Le ZIP est dans `dist/en/` (`dist/es/`, `dist/fr/`). Le manifeste français du dépôt n'est pas modifié.
+The ZIP is in `dist/fr/` (`dist/es/`, `dist/en/`). The repository's English manifest is left untouched.
 
-**4. L'installer sur le kiosk**
+**4. Install it on the kiosk**
 
-Dans Kiosk Satellite : **Settings > Plugin Manager > Developer Tools > Install from ZIP**, puis choisis `dist/en/respeaker-xvf3800-led-state-1.0.0.zip`. Si Voice Ring est déjà installé depuis Community Plugins, cette version le remplace et garde ses réglages.
+In Kiosk Satellite: **Settings > Plugin Manager > Developer Tools > Install from ZIP**, then choose `dist/fr/respeaker-xvf3800-led-state-<version>.zip`. If Voice Ring is already installed from Community Plugins, this copy replaces it and keeps its settings.
 
-**5. Vérifier les réglages d'effets**
+**5. Check the effect settings**
 
-Ouvre la page du plugin et contrôle les effets de chaque état : Kiosk Satellite peut les remettre à leur valeur par défaut quand la langue de la compilation change. Le plugin comprend les effets enregistrés dans les trois langues, mais pas forcément la liste proposée par le nouveau manifeste.
+Open the plugin's page and check each state's effect: Kiosk Satellite may reset them to their default when the build's language changes. The plugin understands effects saved in all three languages, but not necessarily the list offered by the new manifest.
 
-**Les mises à jour** : une compilation maison ne se met pas à jour toute seule. À chaque nouvelle version de Voice Ring, refais les étapes 2 à 4 (`git pull` au lieu de `git clone`).
+**Updates**: a copy you built does not update itself. For each new Voice Ring version, repeat steps 2 to 4 (`git pull` instead of `git clone`).
 
-### Ajouter une autre langue
+### Add another language
 
-Aucune autre langue n'est fournie, mais l'ajouter ne demande que de la traduction :
+No other language is provided, but adding one is only translation work:
 
-1. Dans `src/fr/fabou/kiosk/respeakerled/Msg.java` : ajoute le code de la langue (par exemple `"de"`) à `LANGUAGES`, une ligne à `EFFECTS` et à `LEAVE_AS_IS`, et un texte à la fin de chaque ligne de `TABLE`, dans le même ordre.
-2. Dans `locales/gen_manifests.py` : ajoute le code à `LANGS` et une traduction à chaque ligne des tables (`DESCRIPTION`, `EFFECTS`, `STOP`, `GROUPS`, `TEXT`, `STATE_TITLES`). Les listes `EFFECTS` et `STOP` doivent correspondre aux textes de `Msg.java`.
-3. Lance `python3 locales/gen_manifests.py`, puis `python3 tools/test.py` qui vérifie que tout est cohérent, puis `./build-lang.sh de`.
+1. In `src/fr/fabou/kiosk/respeakerled/Msg.java`: add the language code (for example `"de"`) to `LANGUAGES`, a row to `EFFECTS` and `LEAVE_AS_IS`, and a text at the end of each row of `TABLE`, in the same order.
+2. In `locales/gen_manifests.py`: add the code to `LANGS` and a translation to each row of the tables (`DESCRIPTION`, `EFFECTS`, `STOP`, `GROUPS`, `TEXT`, `STATE_TITLES`). The `EFFECTS` and `STOP` lists must match the texts in `Msg.java`.
+3. Run `python3 locales/gen_manifests.py`, then `python3 tools/test.py`, which checks that everything is consistent, then `./build-lang.sh de`.
 
-Les pull requests avec de nouvelles langues sont les bienvenues.
+Pull requests with new languages are welcome.
 
-## Vie privée
+## Privacy
 
-Le plugin ne lit que l'état de Voice Satellite (repos, écoute, réflexion, réponse) et ne parle qu'au micro USB. Il n'envoie rien sur le réseau et ne lit ni audio, ni parole, ni texte.
+The plugin only reads Voice Satellite's state (idle, listening, thinking, answering) and only talks to the USB microphone. It sends nothing over the network and reads no audio, speech or text.
 
 ## Notes
 
-- Le plugin prend un overlay invisible de 1 dp pour obtenir un `Context` Android, que le SDK des plugins n'expose pas autrement.
-- L'icône est un dessin original, créé par `locales/make_icon.py`. Elle n'utilise aucun logo de Seeed Studio, XMOS ou Kiosk Satellite.
+- The plugin takes an invisible 1 dp overlay to obtain an Android `Context`, which the plugin SDK does not expose otherwise.
+- The icon is an original drawing, made by `locales/make_icon.py`. It uses no Seeed Studio, XMOS or Kiosk Satellite logo.
 
-## Compilation
+## Building
 
-Prérequis : voir « Construire sa version dans sa langue » plus haut. Ensuite :
+Requirements: see "Build your own language version" above. Then:
 
 ```sh
-python3 tools/test.py              # vérifie les manifestes et la logique du plugin
-python3 tools/build.py             # page de réglages en français, ZIP dans dist/
-./build-lang.sh en                 # autre langue (en, es, fr), ZIP dans dist/en/
+python3 tools/test.py              # checks the manifests and the plugin's logic
+python3 tools/build.py             # English settings page, ZIP in dist/
+./build-lang.sh fr                 # another language (en, es, fr), ZIP in dist/fr/
 ```
 
-Installe le ZIP avec **Settings > Plugin Manager > Developer Tools > Install from ZIP**.
+Install the ZIP with **Settings > Plugin Manager > Developer Tools > Install from ZIP**.
 
-## Versions
+## Releases
 
-Une version est compilée par GitHub Actions quand une release est publiée sur un tag en `v`, par exemple `v1.0.0`. Le workflow joint le manifeste, le ZIP et sa somme de contrôle.
+GitHub Actions builds a release when you publish one on a `v` tag, for example `v1.0.1`. The workflow attaches the manifest, the ZIP and its checksum.
 
-## Licence
+## License
 
-Apache-2.0. Voir [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).
+
+---
+
+# Documentation en français
+
+Voice Ring allume l'anneau de LEDs d'un micro USB **reSpeaker XVF3800** branché sur ton kiosk selon ce que fait Voice Satellite dans Kiosk Satellite : repos, écoute, réflexion, réponse. Il règle aussi les niveaux d'entrée du micro.
+
+La page de réglages du plugin publié est **en anglais** : le SDK 1 des plugins n'a pas de manifeste traduit. Les messages affichés pendant que le plugin tourne (ligne d'état, noms des entités Home Assistant) suivent la langue du kiosk.
+
+Pour avoir la page de réglages en français ou en espagnol, compile ta propre version :
+
+```sh
+git clone https://github.com/faduchesne/kiosk-satellite-voice-ring
+cd kiosk-satellite-voice-ring
+./build-lang.sh fr
+```
+
+Il faut Python 3, un JDK 17 ou plus récent et le SDK Android (plateforme 35, build-tools 35.0.0, variable `ANDROID_HOME`). Le détail des étapes, l'installation du ZIP (`dist/fr/`) et la façon d'ajouter une autre langue sont expliqués plus haut, dans « Build your own language version ». Installe le ZIP avec **Settings > Plugin Manager > Developer Tools > Install from ZIP**, puis vérifie les effets de chaque état dans les réglages.
+
+Réglages : un effet (Éteint, Respiration, Fixe, Arc-en-ciel) et une couleur par état (au repos, à l'écoute, réflexion, réponse), la luminosité, un mode nuit, un interrupteur « LEDs » et un sélecteur d'effet pour Home Assistant, et deux réglages de gain audio du micro.
