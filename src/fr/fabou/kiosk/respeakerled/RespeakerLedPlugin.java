@@ -12,9 +12,12 @@ import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.view.View;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -45,18 +48,26 @@ public final class RespeakerLedPlugin implements KioskPlugin {
     private static final int RESID_GPO = 20;
     private static final int RESID_AEC = 33;
     private static final int RESID_AUDIO_MGR = 35;
+    private static final int RESID_PP = 17;           // post-processing: AGC and limiter
+    private static final int RESID_APP = 48;          // application servicer: VERSION (3 bytes: major, minor, patch)
     private static final int CMD_ASR_OUT_GAIN = 36;   // AEC_ASROUTGAIN, float, linear (factory 1.0)
     private static final int CMD_MIC_GAIN = 0;        // AUDIO_MGR_MIC_GAIN, float (factory 90)
+    private static final int CMD_AGC_MAX_GAIN = 11;   // PP_AGCMAXGAIN, float 1 to 1000 (factory 64), in the PP servicer
     private static final int CMD_LED_EFFECT = 12;
     private static final int CMD_LED_BRIGHTNESS = 13;
     private static final int CMD_LED_COLOR = 16;
+    private static final int CMD_LED_RING_COLOR = 19; // 12 x uint32, one color per LED, used by EFFECT_RING
 
     private static final int EFFECT_OFF = 0;
     private static final int EFFECT_BREATH = 1;
     private static final int EFFECT_RAINBOW = 2;
     private static final int EFFECT_SOLID = 3;
+    private static final int EFFECT_RING = 5;
+    private static final int RING_LEDS = 12;
 
     private static final int REQUEST_TYPE_VENDOR_OUT = 0x40;
+    private static final int REQUEST_TYPE_VENDOR_IN = 0xC0;
+    private static final int READ_FLAG = 0x80;        // set on the command id to read a parameter back
     private static final int TRANSFER_TIMEOUT_MS = 1000;
 
     private static final String ACTION_PERMISSION = "fr.fabou.kiosk.respeakerled.USB_PERMISSION";
@@ -71,6 +82,8 @@ public final class RespeakerLedPlugin implements KioskPlugin {
     private volatile String language = Msg.language(null);
     /** An event always wins over the first read of getVoiceState, which may be older (SDK doc). */
     private volatile boolean stateEventSeen;
+    /** Same rule for getTimers and timers.state. */
+    private volatile boolean timersEventSeen;
 
     // The fields below are touched only on the worker thread (and in stop(), after the worker ended).
     private Context appContext;
@@ -79,7 +92,11 @@ public final class RespeakerLedPlugin implements KioskPlugin {
     private BroadcastReceiver receiver;
     private String state = "idle";
     private String lastApplied = "";
+    /** Whether the microphone accepted the ring effect: null until checked, per connection. */
+    private Boolean ringSupported = null;
     private String lastGains = "";
+    private List<Map<?, ?>> timers = new ArrayList<>();
+    private boolean blinkOn;
 
     @Override
     public void start(PluginHost host, Map<String, Object> settings) {
@@ -87,6 +104,7 @@ public final class RespeakerLedPlugin implements KioskPlugin {
         this.settings = new HashMap<>(settings);
         this.permissionDenied = false;
         this.stateEventSeen = false;
+        this.timersEventSeen = false;
         this.worker = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "respeaker-led");
             t.setDaemon(true);
@@ -117,6 +135,15 @@ public final class RespeakerLedPlugin implements KioskPlugin {
                 if (s instanceof String && !stateEventSeen) queueState((String) s);
             }
         });
+        // Timers need Kiosk Satellite 2026.12.11. Older versions refuse the subscription: the rest keeps working.
+        try {
+            host.subscribe("timers.state");
+            host.executeCommand("getTimers", Collections.<String, Object>emptyMap(), (ok, data, error) -> {
+                if (ok && data instanceof Map && !timersEventSeen) queueTimers((Map<?, ?>) data);
+            });
+        } catch (RuntimeException e) {
+            host.log("Timers on the LEDs need Kiosk Satellite 2026.12.11 or later: " + e);
+        }
         host.status(msg(Msg.WAITING), false);
 
         // Night mode changes the look at a set time, with no voice event to trigger it.
@@ -126,6 +153,8 @@ public final class RespeakerLedPlugin implements KioskPlugin {
             return t;
         });
         this.clock.scheduleWithFixedDelay(() -> submit(this::applyState), 30, 30, TimeUnit.SECONDS);
+        // The timer's arc and blinking move without any event. Does nothing while no timer exists.
+        this.clock.scheduleWithFixedDelay(() -> submit(this::timerTick), 500, 500, TimeUnit.MILLISECONDS);
 
         submit(this::publishEntities);
     }
@@ -154,6 +183,9 @@ public final class RespeakerLedPlugin implements KioskPlugin {
                 stateEventSeen = true;
                 queueState((String) s);
             }
+        } else if ("ks.timers.state".equals(event)) {
+            timersEventSeen = true;
+            queueTimers(payload);
         } else if ("switch.leds".equals(event)) {
             Object on = payload.get("on");
             if (on instanceof Boolean) {
@@ -233,6 +265,26 @@ public final class RespeakerLedPlugin implements KioskPlugin {
             state = newState;
             applyState();
         });
+    }
+
+    private void queueTimers(Map<?, ?> data) {
+        final Object list = data.get("timers");
+        submit(() -> {
+            List<Map<?, ?>> parsed = new ArrayList<>();
+            if (list instanceof List) {
+                for (Object o : (List<?>) list) {
+                    if (o instanceof Map) parsed.add((Map<?, ?>) o);
+                }
+            }
+            timers = parsed;
+            applyState();
+        });
+    }
+
+    private void timerTick() {
+        if (timers.isEmpty()) return;
+        blinkOn = !blinkOn;
+        applyState();
     }
 
     /** Keeps a change made from Home Assistant, in the plugin's saved settings and in the copy used here. */
@@ -428,6 +480,7 @@ public final class RespeakerLedPlugin implements KioskPlugin {
         }
         status(msg(Msg.CONNECTED), false);
         lastApplied = "";
+        ringSupported = null;
         lastGains = "";
         applyGains();
         applyState();
@@ -461,16 +514,123 @@ public final class RespeakerLedPlugin implements KioskPlugin {
         if (connection == null) return;
         float asrGain = (float) Math.max(0.05, Math.min(4.0, num("asrOutGain", 1.0)));
         float micGain = (float) Math.max(5.0, Math.min(200.0, num("micGain", 90)));
-        String signature = asrGain + "|" + micGain;
+        float agcMax = agcMaxGain(num("agcMaxGain", 64));
+        String signature = asrGain + "|" + micGain + "|" + agcMax;
         if (signature.equals(lastGains)) return;
 
         boolean ok = write(RESID_AEC, CMD_ASR_OUT_GAIN, leFloat(asrGain));
         ok &= write(RESID_AUDIO_MGR, CMD_MIC_GAIN, leFloat(micGain));
+        ok &= write(RESID_PP, CMD_AGC_MAX_GAIN, leFloat(agcMax));
         if (ok) {
             lastGains = signature;
+            logGainsKept(asrGain, micGain, agcMax);
         } else {
             status(msg(Msg.GAINS_FAILED), true);
         }
+    }
+
+    /** Reads both gains back and says in the log what the microphone kept, since a USB write that went through proves nothing about that. */
+    private void logGainsKept(float asrSent, float micSent, float agcSent) {
+        Float mic = readFloat(RESID_AUDIO_MGR, CMD_MIC_GAIN);
+        Float asr = readFloat(RESID_AEC, CMD_ASR_OUT_GAIN);
+        Float agc = readFloat(RESID_PP, CMD_AGC_MAX_GAIN);
+        host.log("Gains: mic sent " + micSent + ", reported " + (mic == null ? "no answer" : String.valueOf(mic))
+                + " (" + verdict(micSent, mic) + "); ASR out sent " + asrSent + ", reported "
+                + (asr == null ? "no answer" : String.valueOf(asr)) + " (" + verdict(asrSent, asr)
+                + "); AGC max sent " + agcSent + ", reported " + (agc == null ? "no answer" : String.valueOf(agc))
+                + " (" + verdict(agcSent, agc) + ")");
+        logChain();
+    }
+
+    private static String verdict(float sent, Float reported) {
+        if (reported == null) return "unreadable";
+        return sameGain(sent, reported) ? "kept" : "NOT kept";
+    }
+
+    /** The AGC's maximum gain as the microphone accepts it: 1 to 1000. */
+    static float agcMaxGain(double setting) {
+        return (float) Math.max(1.0, Math.min(1000.0, setting));
+    }
+
+    /** True when the microphone reports back the value that was sent. */
+    static boolean sameGain(float sent, Float reported) {
+        return reported != null && Math.abs(sent - reported) <= Math.max(0.01f, Math.abs(sent) * 0.005f);
+    }
+
+    /** What the microphone's own processing is set to after the input gain: read only, nothing is written. */
+    private void logChain() {
+        host.log("XVF3800 chain: "
+                + describe("FIRMWARE", RESID_APP, 0, 'v') + " "
+                + describe("AGC_ON", RESID_PP, 10, 'i') + " "
+                + describe("AGC_MAXGAIN", RESID_PP, 11, 'f') + " "
+                + describe("AGC_DESIRED", RESID_PP, 12, 'f') + " "
+                + describe("AGC_GAIN_NOW", RESID_PP, 13, 'f') + " "
+                + describe("LIMIT_ON", RESID_PP, 19, 'i') + " "
+                + describe("LIMIT_PMAX", RESID_PP, 20, 'f') + " "
+                + describe("ASR_OUT_ON", RESID_AEC, 35, 'i') + " "
+                + describe("ASR_OUT_GAIN", RESID_AEC, CMD_ASR_OUT_GAIN, 'f') + " "
+                + describe("OUT_L", RESID_AUDIO_MGR, 15, 'b') + " "
+                + describe("OUT_R", RESID_AUDIO_MGR, 19, 'b'));
+    }
+
+    /** One parameter as "NAME=value", or "NAME=?status N" when the microphone answers with a status that is not done. */
+    private String describe(String name, int resourceId, int commandId, char kind) {
+        UsbDeviceConnection c = connection;
+        if (c == null) return name + "=?";
+        byte[] reply = new byte[valueBytes(kind) + 1];
+        int status = -1;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            int got = c.controlTransfer(REQUEST_TYPE_VENDOR_IN, 0, commandId | READ_FLAG, resourceId,
+                    reply, reply.length, TRANSFER_TIMEOUT_MS);
+            if (got < 0) return name + "=?error";
+            if (got >= reply.length && reply[0] == 0) return name + "=" + parseValue(kind, reply);
+            status = got > 0 ? (reply[0] & 0xFF) : -2;
+            pause(20);
+        }
+        return name + "=?status" + status;
+    }
+
+    private static int valueBytes(char kind) {
+        return kind == 'b' ? 2 : kind == 'v' ? 3 : 4;
+    }
+
+    /** The value after the status byte: 'f' float, 'i' int32, 'b' two bytes, all little endian. */
+    static String parseValue(char kind, byte[] reply) {
+        if (kind == 'b') return (reply[1] & 0xFF) + "/" + (reply[2] & 0xFF);
+        if (kind == 'v') return (reply[1] & 0xFF) + "." + (reply[2] & 0xFF) + "." + (reply[3] & 0xFF);
+        int bits = (reply[1] & 0xFF) | ((reply[2] & 0xFF) << 8) | ((reply[3] & 0xFF) << 16) | ((reply[4] & 0xFF) << 24);
+        return kind == 'i' ? String.valueOf(bits) : String.valueOf(Float.intBitsToFloat(bits));
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** One float parameter read from the microphone, or null when it does not answer. */
+    private Float readFloat(int resourceId, int commandId) {
+        UsbDeviceConnection c = connection;
+        if (c == null) return null;
+        byte[] reply = new byte[5];
+        for (int attempt = 0; attempt < 5; attempt++) {
+            int got = c.controlTransfer(REQUEST_TYPE_VENDOR_IN, 0, commandId | READ_FLAG, resourceId,
+                    reply, reply.length, TRANSFER_TIMEOUT_MS);
+            if (got < 0) return null;
+            Float value = floatFromReply(reply, got);
+            if (value != null) return value;
+            pause(20);
+        }
+        return null;
+    }
+
+    /** A read reply is one status byte (0 = done, anything else = try again) and then the float, little endian. */
+    static Float floatFromReply(byte[] reply, int length) {
+        if (length < 5 || reply[0] != 0) return null;
+        int bits = (reply[1] & 0xFF) | ((reply[2] & 0xFF) << 8) | ((reply[3] & 0xFF) << 16) | ((reply[4] & 0xFF) << 24);
+        return Float.intBitsToFloat(bits);
     }
 
     private static byte[] leFloat(float value) {
@@ -496,13 +656,49 @@ public final class RespeakerLedPlugin implements KioskPlugin {
         int brightness = clamp((int) Math.round(num("brightness", 128)), 1, 255);
         if (bool("swapRedBlue", false)) color = ((color & 0xFF) << 16) | (color & 0x00FF00) | ((color >> 16) & 0xFF);
 
+        // A timer takes the ring while the assistant is idle. Listening, thinking and answering come first.
+        if (!forcedOff && "idle".equals(key) && bool("timerEnabled", false)) {
+            TimerView tv = pickTimer(timers, System.currentTimeMillis());
+            if (tv != null) {
+                int[] ring = ringColors(tv, blinkOn,
+                        parseColor(str("timerColor", "#FFA500")), parseColor(str("timerDoneColor", "#FF0000")),
+                        clamp((int) Math.round(num("timerOffset", 0)), 0, RING_LEDS - 1),
+                        bool("swapRedBlue", false));
+                if (!Boolean.FALSE.equals(ringSupported)) {
+                    String timerSignature = "timer|" + brightness + "|" + Arrays.toString(ring);
+                    if (timerSignature.equals(lastApplied)) return;
+                    boolean ok = write(CMD_LED_BRIGHTNESS, new byte[] {(byte) brightness});
+                    ok &= write(CMD_LED_RING_COLOR, ringBytes(ring));
+                    ok &= write(CMD_LED_EFFECT, new byte[] {(byte) EFFECT_RING});
+                    if (ok && ringSupported == null) checkRingMode();
+                    if (!ok || !Boolean.FALSE.equals(ringSupported)) {
+                        finishApply(ok, timerSignature);
+                        return;
+                    }
+                }
+                // Older firmware has no ring mode: the whole ring in one color, dimmer as time runs out.
+                int[] look = timerFallback(tv, blinkOn, parseColor(str("timerColor", "#FFA500")),
+                        parseColor(str("timerDoneColor", "#FF0000")), brightness, bool("swapRedBlue", false));
+                String fallbackSignature = "timerfb|" + look[0] + "|" + look[1] + "|" + look[2];
+                if (fallbackSignature.equals(lastApplied)) return;
+                boolean ok = write(CMD_LED_BRIGHTNESS, new byte[] {(byte) look[2]});
+                if (look[0] == EFFECT_SOLID) ok &= write(CMD_LED_COLOR, le32(look[1]));
+                ok &= write(CMD_LED_EFFECT, new byte[] {(byte) look[0]});
+                finishApply(ok, fallbackSignature);
+                return;
+            }
+        }
+
         String signature = (forcedOff ? "off" : key) + "|" + effect + "|" + color + "|" + brightness;
         if (signature.equals(lastApplied)) return;
 
         boolean ok = write(CMD_LED_BRIGHTNESS, new byte[] {(byte) brightness});
         if (effect == EFFECT_BREATH || effect == EFFECT_SOLID) ok &= write(CMD_LED_COLOR, le32(color));
         ok &= write(CMD_LED_EFFECT, new byte[] {(byte) effect});
+        finishApply(ok, signature);
+    }
 
+    private void finishApply(boolean ok, String signature) {
         if (ok) {
             lastApplied = signature;
         } else {
@@ -511,6 +707,132 @@ public final class RespeakerLedPlugin implements KioskPlugin {
             lastApplied = "";
             connect();
         }
+    }
+
+    /** After the first ring write of a connection: does the microphone report the ring effect back? Older firmware refuses it. */
+    private void checkRingMode() {
+        byte[] effect = readBytes(RESID_GPO, CMD_LED_EFFECT, 1);
+        byte[] version = readBytes(RESID_APP, 0, 3);
+        String firmware = version == null ? "unknown" : (version[0] & 0xFF) + "." + (version[1] & 0xFF) + "." + (version[2] & 0xFF);
+        if (effect == null) {
+            ringSupported = true;
+            host.log("Ring mode: the microphone does not say which effect it shows (firmware " + firmware + "), trying it as is");
+        } else if ((effect[0] & 0xFF) == EFFECT_RING) {
+            ringSupported = true;
+            host.log("Ring mode accepted (firmware " + firmware + ")");
+        } else {
+            ringSupported = false;
+            host.log("Ring mode refused: the microphone reports effect " + (effect[0] & 0xFF) + " after receiving " + EFFECT_RING
+                    + " (firmware " + firmware + "; ring mode needs 2.0.7 or later). The timer shows the whole ring in one color that follows the time left");
+        }
+    }
+
+    /** The data bytes of a read (after the status byte), or null when the microphone does not answer. */
+    private byte[] readBytes(int resourceId, int commandId, int count) {
+        UsbDeviceConnection c = connection;
+        if (c == null) return null;
+        byte[] reply = new byte[count + 1];
+        for (int attempt = 0; attempt < 5; attempt++) {
+            int got = c.controlTransfer(REQUEST_TYPE_VENDOR_IN, 0, commandId | READ_FLAG, resourceId,
+                    reply, reply.length, TRANSFER_TIMEOUT_MS);
+            if (got < 0) return null;
+            if (got >= reply.length && reply[0] == 0) return Arrays.copyOfRange(reply, 1, reply.length);
+            pause(20);
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------- timer on the ring
+
+    /** The timer the ring shows: a ringing one, else the running one that ends first, else a paused one. */
+    static final class TimerView {
+        final boolean finished;
+        final boolean paused;
+        /** Share of the timer still to run, 0 to 1. */
+        final double fraction;
+
+        TimerView(boolean finished, boolean paused, double fraction) {
+            this.finished = finished;
+            this.paused = paused;
+            this.fraction = fraction;
+        }
+    }
+
+    static TimerView pickTimer(List<Map<?, ?>> list, long nowMs) {
+        TimerView paused = null;
+        double bestEnd = Double.MAX_VALUE;
+        TimerView running = null;
+        for (Map<?, ?> t : list) {
+            if (Boolean.TRUE.equals(t.get("finished"))) return new TimerView(true, false, 0);
+            double duration = number(t.get("duration"), 0);
+            if (Boolean.TRUE.equals(t.get("active")) && t.get("endsAt") instanceof Number) {
+                double end = ((Number) t.get("endsAt")).longValue();
+                if (end < bestEnd) {
+                    bestEnd = end;
+                    double left = Math.max(0, (end - nowMs) / 1000.0);
+                    running = new TimerView(false, false, duration > 0 ? Math.min(1, left / duration) : 0);
+                }
+            } else if (paused == null) {
+                double left = number(t.get("remaining"), 0);
+                if (left > 0) paused = new TimerView(false, true, duration > 0 ? Math.min(1, left / duration) : 0);
+            }
+        }
+        return running != null ? running : paused;
+    }
+
+    private static double number(Object o, double fallback) {
+        return o instanceof Number ? ((Number) o).doubleValue() : fallback;
+    }
+
+    /**
+     * One color per LED. A running timer lights an arc that shrinks as time goes by (at least one LED, until it
+     * rings), a paused one shows the same arc dimmed, a ringing one blinks the whole ring. {@code offset} moves
+     * the first LED of the arc round the ring.
+     */
+    static int[] ringColors(TimerView tv, boolean blinkOn, int color, int doneColor, int offset, boolean swapRedBlue) {
+        int[] ring = new int[RING_LEDS];
+        if (tv.finished) {
+            if (blinkOn) Arrays.fill(ring, swap(doneColor, swapRedBlue));
+            return ring;
+        }
+        int lit = clamp((int) Math.ceil(tv.fraction * RING_LEDS - 1e-9), 1, RING_LEDS);
+        int shown = swap(tv.paused ? dim(color) : color, swapRedBlue);
+        for (int i = 0; i < lit; i++) ring[(i + offset) % RING_LEDS] = shown;
+        return ring;
+    }
+
+    private static int swap(int color, boolean swapRedBlue) {
+        return swapRedBlue ? ((color & 0xFF) << 16) | (color & 0x00FF00) | ((color >> 16) & 0xFF) : color;
+    }
+
+    private static int dim(int color) {
+        int r = ((color >> 16) & 0xFF) * 35 / 100;
+        int g = ((color >> 8) & 0xFF) * 35 / 100;
+        int b = (color & 0xFF) * 35 / 100;
+        return (r << 16) | (g << 8) | b;
+    }
+
+    /**
+     * The timer on firmware without ring mode, as {effect, color, brightness}: the whole ring in one color that
+     * follows the time left (green above half, the timer color down to a fifth, then the "ringing" color, blinking in
+     * the last 8 %), at full brightness because a dimmer ring is hard to see. Paused: the same color, dimmed.
+     * Ringing: the "ringing" color blinking.
+     */
+    static int[] timerFallback(TimerView tv, boolean blinkOn, int color, int doneColor, int brightness, boolean swapRedBlue) {
+        if (tv.finished) {
+            return blinkOn ? new int[] {EFFECT_SOLID, swap(doneColor, swapRedBlue), brightness}
+                    : new int[] {EFFECT_OFF, 0, brightness};
+        }
+        int base = tv.fraction > 0.5 ? 0x00FF00 : tv.fraction >= 0.2 ? color : doneColor;
+        if (tv.paused) return new int[] {EFFECT_SOLID, swap(dim(base), swapRedBlue), brightness};
+        if (tv.fraction < 0.08 && !blinkOn) return new int[] {EFFECT_OFF, 0, brightness};
+        return new int[] {EFFECT_SOLID, swap(base, swapRedBlue), brightness};
+    }
+
+    static byte[] ringBytes(int[] ring) {
+        byte[] out = new byte[RING_LEDS * 4];
+        for (int i = 0; i < RING_LEDS; i++) System.arraycopy(le32(ring[i]), 0, out, i * 4, 4);
+        return out;
     }
 
     /** The microphone's codes for off, breathing, solid and rainbow, in the order of Msg.effectLabels. */

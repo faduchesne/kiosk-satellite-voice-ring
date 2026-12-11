@@ -40,6 +40,7 @@ GROUPS = {
     "responding": {"en": "Answering", "fr": "Réponse", "es": "Respuesta"},
     "night": {"en": "Night mode", "fr": "Mode nuit", "es": "Modo noche"},
     "look": {"en": "Look", "fr": "Apparence", "es": "Aspecto"},
+    "timer": {"en": "Timer", "fr": "Minuteur", "es": "Temporizador"},
     "audio": {"en": "Audio level", "fr": "Niveau audio", "es": "Nivel de audio"},
 }
 
@@ -93,11 +94,41 @@ TEXT = {
     "swapRedBlue": {
         "title": {"en": "Swap red and blue (if the colors are wrong)", "fr": "Inverser rouge et bleu (si les couleurs sont fausses)", "es": "Intercambiar rojo y azul (si los colores son erróneos)"},
     },
+    "timerEnabled": {
+        "title": {"en": "Show timers on the LED ring", "fr": "Afficher les minuteurs sur l'anneau de LEDs", "es": "Mostrar los temporizadores en el anillo de LEDs"},
+        "description": {
+            "en": "While the assistant is idle, a timer shows as an arc of LEDs that shrinks as time runs out, and the whole ring blinks when it rings. Needs Kiosk Satellite 2026.12.11 or later.",
+            "fr": "Quand l'assistant est au repos, un minuteur s'affiche en arc de LEDs qui se réduit avec le temps, et tout l'anneau clignote quand il sonne. Nécessite Kiosk Satellite 2026.12.11 ou plus récent.",
+            "es": "Mientras el asistente está en reposo, un temporizador se muestra como un arco de LEDs que se reduce con el tiempo, y todo el anillo parpadea cuando suena. Requiere Kiosk Satellite 2026.12.11 o posterior.",
+        },
+    },
+    "timerColor": {
+        "title": {"en": "Color: timer running", "fr": "Couleur : minuteur en cours", "es": "Color: temporizador en marcha"},
+    },
+    "timerDoneColor": {
+        "title": {"en": "Color: timer ringing", "fr": "Couleur : minuteur qui sonne", "es": "Color: temporizador sonando"},
+    },
+    "timerOffset": {
+        "title": {"en": "First LED of the arc (0 to 11)", "fr": "Première LED de l'arc (0 à 11)", "es": "Primer LED del arco (0 a 11)"},
+        "description": {
+            "en": "Turns the arc round the ring, to start it where you want. 0 is the microphone's first LED.",
+            "fr": "Fait tourner l'arc autour de l'anneau pour le faire commencer où tu veux. 0 est la première LED du micro.",
+            "es": "Gira el arco alrededor del anillo para empezar donde quieras. 0 es el primer LED del micrófono.",
+        },
+    },
     "asrOutGain": {
         "title": {"en": "Output gain of the ASR channel (1.0 = factory; lower it to avoid clipping)", "fr": "Gain de sortie du canal ASR (1,0 = usine ; baisse pour éviter la saturation)", "es": "Ganancia de salida del canal ASR (1,0 = fábrica; bájala para evitar saturación)"},
     },
     "micGain": {
         "title": {"en": "Microphone gain before processing (90 = factory)", "fr": "Gain des micros avant traitement (90 = usine)", "es": "Ganancia de los micrófonos antes del procesado (90 = fábrica)"},
+    },
+    "agcMaxGain": {
+        "title": {"en": "AGC maximum gain (64 = factory; lower it if the first syllables clip)", "fr": "Gain maximum de l'AGC (64 = usine ; baisse si les premières syllabes saturent)", "es": "Ganancia máxima del AGC (64 = fábrica; bájala si las primeras sílabas saturan)"},
+        "description": {
+            "en": "The microphone's automatic gain control waits at this gain in silence and takes a moment to come down when someone speaks. Lower it to soften that first moment. The microphone returns to its own value when it is unplugged.",
+            "fr": "Le contrôle automatique de gain du micro attend à ce gain dans le silence et met un instant à redescendre quand quelqu'un parle. Baisse-le pour adoucir ce premier instant. Le micro retrouve sa propre valeur quand il est débranché.",
+            "es": "El control automático de ganancia del micrófono espera con esta ganancia en silencio y tarda un momento en bajar cuando alguien habla. Bájala para suavizar ese primer momento. El micrófono recupera su propio valor al desconectarlo.",
+        },
     },
 }
 
@@ -156,17 +187,27 @@ def build(lang):
          "min": 1, "max": 255, "step": 1, "default": 128, "group": t(GROUPS["look"])},
         {"key": "swapRedBlue", "title": t(TEXT["swapRedBlue"]["title"]), "type": "boolean",
          "default": False, "group": t(GROUPS["look"])},
+        {"key": "timerEnabled", "title": t(TEXT["timerEnabled"]["title"]), "description": t(TEXT["timerEnabled"]["description"]),
+         "type": "boolean", "default": False, "group": t(GROUPS["timer"])},
+        {"key": "timerColor", "title": t(TEXT["timerColor"]["title"]), "type": "color",
+         "default": "#FFA500", "group": t(GROUPS["timer"])},
+        {"key": "timerDoneColor", "title": t(TEXT["timerDoneColor"]["title"]), "type": "color",
+         "default": "#FF0000", "group": t(GROUPS["timer"])},
+        {"key": "timerOffset", "title": t(TEXT["timerOffset"]["title"]), "description": t(TEXT["timerOffset"]["description"]),
+         "type": "number", "min": 0, "max": 11, "step": 1, "default": 0, "group": t(GROUPS["timer"])},
         {"key": "asrOutGain", "title": t(TEXT["asrOutGain"]["title"]), "type": "number",
          "min": 0.1, "max": 2.0, "step": 0.05, "default": 1.0, "group": t(GROUPS["audio"])},
         {"key": "micGain", "title": t(TEXT["micGain"]["title"]), "type": "number",
          "min": 10, "max": 150, "step": 5, "default": 90, "group": t(GROUPS["audio"])},
+        {"key": "agcMaxGain", "title": t(TEXT["agcMaxGain"]["title"]), "description": t(TEXT["agcMaxGain"]["description"]),
+         "type": "number", "min": 1, "max": 128, "step": 1, "default": 64, "group": t(GROUPS["audio"])},
     ]
     return {
         "schemaVersion": 1,
         "apiVersion": 1,
         "id": "respeaker-xvf3800-led-state",
         "name": "Voice Ring – LED status for reSpeaker XVF3800",
-        "version": "1.0.1",
+        "version": "1.1.0",
         "minAndroidSdk": 24,
         "minAppVersion": "2026.11.14",
         "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",

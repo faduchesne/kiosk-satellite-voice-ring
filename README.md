@@ -30,7 +30,7 @@ Or search for `Voice Ring` in **Settings > Plugin Manager > Browse plugins** in 
 - Kiosk Satellite 2026.11.14 or newer, with the built-in Voice Satellite turned on.
 - Android asks once for USB access to the microphone. Tick "Always use for this device".
 
-The LED ring needs microphone firmware 2.0.x.
+The LED ring needs microphone firmware 2.0.x. The timer's shrinking arc needs 2.0.7 or later; older firmware shows the timer as one color on the whole ring.
 
 ## What it does
 
@@ -38,6 +38,7 @@ The LED ring needs microphone firmware 2.0.x.
 - Sends the LED effect, color and brightness to the microphone over USB (vendor control transfers, the same commands as XMOS's `xvf_host`).
 - Takes over the microphone's own animation: with **By default (idle)** set to Off, the ring stays dark until the assistant needs it.
 - Sends the two audio level settings when the microphone connects and whenever you change them.
+- Can show a Kiosk Satellite timer on the ring (see [Timers](#timers)). Off by default.
 - Applies everything again when the plugin starts and when the microphone is replugged. Nothing is written to the microphone's flash memory: unplugged, it returns to its factory values until the plugin next starts.
 
 ## Settings
@@ -51,10 +52,24 @@ The LED ring needs microphone firmware 2.0.x.
 | Night mode | Turn the LEDs off at night, Night starts, Night ends | Keeps the LEDs dark between two times (`HH:MM`, may span midnight) |
 | Look | Brightness | 1 to 255, sent to the microphone as its LED brightness. The color itself is never changed. The microphone's documentation only mentions Breathing and Rainbow for this setting: check it with Solid |
 | Look | Swap red and blue | Turn it on if the colors come out with red and blue exchanged |
+| Timer | Show timers on the LED ring | Off by default. Needs Kiosk Satellite 2026.12.11 or newer |
+| Timer | Color: timer running, Color: timer ringing | The arc's color, and the color the whole ring blinks in when a timer rings |
+| Timer | First LED of the arc | 0 to 11. Turns the arc round the ring to start it where you want |
 | Audio level | Output gain of the ASR channel | `AEC_ASROUTGAIN`, the fixed gain of the microphone's channel 2 (1.0 = factory). Lower it if the sound clips |
 | Audio level | Microphone gain before processing | `AUDIO_MGR_MIC_GAIN` (90 = factory). The only gain that acts before the microphone clips |
+| Audio level | AGC maximum gain | `PP_AGCMAXGAIN` (64 = factory). The microphone's automatic gain control waits at this gain in silence and takes a moment to come down when someone speaks. Lower it if the first syllables clip |
 
 Defaults: dark when idle, solid blue while listening, breathing blue while thinking, solid green while answering. Thinking is short, often about a second: give it a color of its own, for example orange, if you want to see it.
+
+## Timers
+
+With **Show timers on the LED ring** on, a Kiosk Satellite timer takes the ring while the assistant is idle (listening, thinking and answering always come first):
+
+- A running timer lights an arc that shrinks as time runs out, one LED at least until it rings. With several timers, the one that ends first is shown.
+- A paused timer shows the same arc, dimmed.
+- A ringing timer blinks the whole ring until it is stopped. Night mode and **LEDs on** still keep the ring dark.
+
+It follows the timers this kiosk shows (its own and the ones shared with it). It uses the ring effect and the per-LED color command of the microphone's firmware (`LED_EFFECT` 5 and `LED_RING_COLOR`). Ring mode needs USB firmware 2.0.7 or later. On older firmware the plugin notices (the microphone does not report the ring effect back) and shows the timer on the whole ring in one color that follows the time left (green above half, the timer color down to a fifth, then the ringing color, blinking in the last 8 %); the log says which case applies. With an older Kiosk Satellite the setting does nothing and the rest of the plugin works as before.
 
 ## Home Assistant
 
@@ -149,7 +164,7 @@ Install the ZIP with **Settings > Plugin Manager > Developer Tools > Install fro
 
 ## Releases
 
-GitHub Actions builds a release when you publish one on a `v` tag, for example `v1.0.1`. The workflow attaches the manifest, the ZIP and its checksum.
+GitHub Actions builds a release when you publish one on a `v` tag, for example `v1.1.0`. The workflow attaches the manifest, the ZIP and its checksum.
 
 ## License
 
@@ -174,3 +189,5 @@ cd kiosk-satellite-voice-ring
 Il faut Python 3, un JDK 17 ou plus récent et le SDK Android (plateforme 35, build-tools 35.0.0, variable `ANDROID_HOME`). Le détail des étapes, l'installation du ZIP (`dist/fr/`) et la façon d'ajouter une autre langue sont expliqués plus haut, dans « Build your own language version ». Installe le ZIP avec **Settings > Plugin Manager > Developer Tools > Install from ZIP**, puis vérifie les effets de chaque état dans les réglages.
 
 Réglages : un effet (Éteint, Respiration, Fixe, Arc-en-ciel) et une couleur par état (au repos, à l'écoute, réflexion, réponse), la luminosité, un mode nuit, un interrupteur « LEDs » et un sélecteur d'effet pour Home Assistant, et deux réglages de gain audio du micro.
+
+Minuteurs (1.1.0, désactivé par défaut) : avec « Show timers on the LED ring », un minuteur de Kiosk Satellite s'affiche sur l'anneau quand l'assistant est au repos. Un arc de LEDs se réduit avec le temps, il s'affiche atténué en pause, et tout l'anneau clignote quand le minuteur sonne. Écoute, réflexion et réponse restent prioritaires. Il faut Kiosk Satellite 2026.12.11 ou plus récent. L'arc demande le firmware du micro 2.0.7 ou plus ; avec un firmware plus ancien, tout l'anneau prend une couleur selon le temps restant (vert, puis la couleur du minuteur, puis celle de la sonnerie). Réglage « AGC maximum gain » : abaisse le gain maximum de la commande automatique de gain du micro si le début des phrases sature.

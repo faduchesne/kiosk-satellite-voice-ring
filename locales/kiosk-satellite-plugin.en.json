@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "respeaker-xvf3800-led-state",
   "name": "Voice Ring – LED status for reSpeaker XVF3800",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
   "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",
@@ -167,6 +167,39 @@
       "group": "Look"
     },
     {
+      "key": "timerEnabled",
+      "title": "Show timers on the LED ring",
+      "description": "While the assistant is idle, a timer shows as an arc of LEDs that shrinks as time runs out, and the whole ring blinks when it rings. Needs Kiosk Satellite 2026.12.11 or later.",
+      "type": "boolean",
+      "default": false,
+      "group": "Timer"
+    },
+    {
+      "key": "timerColor",
+      "title": "Color: timer running",
+      "type": "color",
+      "default": "#FFA500",
+      "group": "Timer"
+    },
+    {
+      "key": "timerDoneColor",
+      "title": "Color: timer ringing",
+      "type": "color",
+      "default": "#FF0000",
+      "group": "Timer"
+    },
+    {
+      "key": "timerOffset",
+      "title": "First LED of the arc (0 to 11)",
+      "description": "Turns the arc round the ring, to start it where you want. 0 is the microphone's first LED.",
+      "type": "number",
+      "min": 0,
+      "max": 11,
+      "step": 1,
+      "default": 0,
+      "group": "Timer"
+    },
+    {
       "key": "asrOutGain",
       "title": "Output gain of the ASR channel (1.0 = factory; lower it to avoid clipping)",
       "type": "number",
@@ -184,6 +217,17 @@
       "max": 150,
       "step": 5,
       "default": 90,
+      "group": "Audio level"
+    },
+    {
+      "key": "agcMaxGain",
+      "title": "AGC maximum gain (64 = factory; lower it if the first syllables clip)",
+      "description": "The microphone's automatic gain control waits at this gain in silence and takes a moment to come down when someone speaks. Lower it to soften that first moment. The microphone returns to its own value when it is unplugged.",
+      "type": "number",
+      "min": 1,
+      "max": 128,
+      "step": 1,
+      "default": 64,
       "group": "Audio level"
     }
   ],

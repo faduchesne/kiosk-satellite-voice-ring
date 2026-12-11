@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "respeaker-xvf3800-led-state",
   "name": "Voice Ring – LED status for reSpeaker XVF3800",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
   "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",
@@ -167,6 +167,39 @@
       "group": "Aspecto"
     },
     {
+      "key": "timerEnabled",
+      "title": "Mostrar los temporizadores en el anillo de LEDs",
+      "description": "Mientras el asistente está en reposo, un temporizador se muestra como un arco de LEDs que se reduce con el tiempo, y todo el anillo parpadea cuando suena. Requiere Kiosk Satellite 2026.12.11 o posterior.",
+      "type": "boolean",
+      "default": false,
+      "group": "Temporizador"
+    },
+    {
+      "key": "timerColor",
+      "title": "Color: temporizador en marcha",
+      "type": "color",
+      "default": "#FFA500",
+      "group": "Temporizador"
+    },
+    {
+      "key": "timerDoneColor",
+      "title": "Color: temporizador sonando",
+      "type": "color",
+      "default": "#FF0000",
+      "group": "Temporizador"
+    },
+    {
+      "key": "timerOffset",
+      "title": "Primer LED del arco (0 a 11)",
+      "description": "Gira el arco alrededor del anillo para empezar donde quieras. 0 es el primer LED del micrófono.",
+      "type": "number",
+      "min": 0,
+      "max": 11,
+      "step": 1,
+      "default": 0,
+      "group": "Temporizador"
+    },
+    {
       "key": "asrOutGain",
       "title": "Ganancia de salida del canal ASR (1,0 = fábrica; bájala para evitar saturación)",
       "type": "number",
@@ -184,6 +217,17 @@
       "max": 150,
       "step": 5,
       "default": 90,
+      "group": "Nivel de audio"
+    },
+    {
+      "key": "agcMaxGain",
+      "title": "Ganancia máxima del AGC (64 = fábrica; bájala si las primeras sílabas saturan)",
+      "description": "El control automático de ganancia del micrófono espera con esta ganancia en silencio y tarda un momento en bajar cuando alguien habla. Bájala para suavizar ese primer momento. El micrófono recupera su propio valor al desconectarlo.",
+      "type": "number",
+      "min": 1,
+      "max": 128,
+      "step": 1,
+      "default": 64,
       "group": "Nivel de audio"
     }
   ],

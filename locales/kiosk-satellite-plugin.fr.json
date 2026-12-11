@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "respeaker-xvf3800-led-state",
   "name": "Voice Ring – LED status for reSpeaker XVF3800",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
   "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",
@@ -167,6 +167,39 @@
       "group": "Apparence"
     },
     {
+      "key": "timerEnabled",
+      "title": "Afficher les minuteurs sur l'anneau de LEDs",
+      "description": "Quand l'assistant est au repos, un minuteur s'affiche en arc de LEDs qui se réduit avec le temps, et tout l'anneau clignote quand il sonne. Nécessite Kiosk Satellite 2026.12.11 ou plus récent.",
+      "type": "boolean",
+      "default": false,
+      "group": "Minuteur"
+    },
+    {
+      "key": "timerColor",
+      "title": "Couleur : minuteur en cours",
+      "type": "color",
+      "default": "#FFA500",
+      "group": "Minuteur"
+    },
+    {
+      "key": "timerDoneColor",
+      "title": "Couleur : minuteur qui sonne",
+      "type": "color",
+      "default": "#FF0000",
+      "group": "Minuteur"
+    },
+    {
+      "key": "timerOffset",
+      "title": "Première LED de l'arc (0 à 11)",
+      "description": "Fait tourner l'arc autour de l'anneau pour le faire commencer où tu veux. 0 est la première LED du micro.",
+      "type": "number",
+      "min": 0,
+      "max": 11,
+      "step": 1,
+      "default": 0,
+      "group": "Minuteur"
+    },
+    {
       "key": "asrOutGain",
       "title": "Gain de sortie du canal ASR (1,0 = usine ; baisse pour éviter la saturation)",
       "type": "number",
@@ -184,6 +217,17 @@
       "max": 150,
       "step": 5,
       "default": 90,
+      "group": "Niveau audio"
+    },
+    {
+      "key": "agcMaxGain",
+      "title": "Gain maximum de l'AGC (64 = usine ; baisse si les premières syllabes saturent)",
+      "description": "Le contrôle automatique de gain du micro attend à ce gain dans le silence et met un instant à redescendre quand quelqu'un parle. Baisse-le pour adoucir ce premier instant. Le micro retrouve sa propre valeur quand il est débranché.",
+      "type": "number",
+      "min": 1,
+      "max": 128,
+      "step": 1,
+      "default": 64,
       "group": "Niveau audio"
     }
   ],
