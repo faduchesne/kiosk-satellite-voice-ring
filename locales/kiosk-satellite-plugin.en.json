@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "respeaker-xvf3800-led-state",
+  "name": "Voice Ring – LED status for reSpeaker XVF3800",
+  "version": "1.0.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.11.14",
+  "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",
+  "description": "Colors the LED ring of a reSpeaker XVF3800 USB microphone plugged into the kiosk according to Voice Satellite's state (idle, listening, thinking, answering), and lets you set the microphone's output levels.",
+  "author": "Fabou",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "capabilities": [
+    "host.read",
+    "overlay",
+    "entities"
+  ],
+  "settings": [
+    {
+      "key": "ledControl",
+      "title": "Let the plugin control the LEDs",
+      "description": "Off: the plugin sends no LED command and leaves the microphone's own behavior untouched. Audio levels are still applied.",
+      "type": "boolean",
+      "default": true,
+      "group": "LEDs"
+    },
+    {
+      "key": "ledsOn",
+      "title": "LEDs on",
+      "description": "Off: the LEDs stay dark whatever the assistant does. Also available as a switch in Home Assistant.",
+      "type": "boolean",
+      "default": true,
+      "group": "LEDs"
+    },
+    {
+      "key": "stopBehavior",
+      "title": "When the plugin stops",
+      "description": "What the LEDs do when the plugin is stopped, disabled or updated.",
+      "type": "select",
+      "options": [
+        "Turn the LEDs off",
+        "Leave them as they are"
+      ],
+      "default": "Turn the LEDs off",
+      "group": "LEDs"
+    },
+    {
+      "key": "idleEffect",
+      "title": "Effect: by default",
+      "type": "select",
+      "options": [
+        "Off",
+        "Breathing",
+        "Solid",
+        "Rainbow"
+      ],
+      "default": "Off",
+      "group": "By default (idle)",
+      "description": "What the LEDs do when the assistant is doing nothing. \"Off\" switches the microphone's own animation off, so the LEDs are kept for the assistant."
+    },
+    {
+      "key": "idleColor",
+      "title": "Color: by default",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "By default (idle)"
+    },
+    {
+      "key": "listeningEffect",
+      "title": "Effect: listening",
+      "type": "select",
+      "options": [
+        "Off",
+        "Breathing",
+        "Solid",
+        "Rainbow"
+      ],
+      "default": "Solid",
+      "group": "Listening"
+    },
+    {
+      "key": "listeningColor",
+      "title": "Color: listening",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "Listening"
+    },
+    {
+      "key": "processingEffect",
+      "title": "Effect: thinking",
+      "type": "select",
+      "options": [
+        "Off",
+        "Breathing",
+        "Solid",
+        "Rainbow"
+      ],
+      "default": "Breathing",
+      "group": "Thinking"
+    },
+    {
+      "key": "processingColor",
+      "title": "Color: thinking",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "Thinking"
+    },
+    {
+      "key": "respondingEffect",
+      "title": "Effect: answering",
+      "type": "select",
+      "options": [
+        "Off",
+        "Breathing",
+        "Solid",
+        "Rainbow"
+      ],
+      "default": "Solid",
+      "group": "Answering"
+    },
+    {
+      "key": "respondingColor",
+      "title": "Color: answering",
+      "type": "color",
+      "default": "#00C070",
+      "group": "Answering"
+    },
+    {
+      "key": "nightMode",
+      "title": "Turn the LEDs off at night",
+      "description": "Between the two times below the LEDs stay dark, whatever the assistant does.",
+      "type": "boolean",
+      "default": false,
+      "group": "Night mode"
+    },
+    {
+      "key": "nightStart",
+      "title": "Night starts (HH:MM)",
+      "type": "string",
+      "default": "23:00",
+      "group": "Night mode"
+    },
+    {
+      "key": "nightEnd",
+      "title": "Night ends (HH:MM)",
+      "type": "string",
+      "default": "07:00",
+      "group": "Night mode"
+    },
+    {
+      "key": "brightness",
+      "title": "Brightness",
+      "description": "From 1 (very dim) to 255 (full brightness). Applies to all effects.",
+      "type": "number",
+      "min": 1,
+      "max": 255,
+      "step": 1,
+      "default": 128,
+      "group": "Look"
+    },
+    {
+      "key": "swapRedBlue",
+      "title": "Swap red and blue (if the colors are wrong)",
+      "type": "boolean",
+      "default": false,
+      "group": "Look"
+    },
+    {
+      "key": "asrOutGain",
+      "title": "Output gain of the ASR channel (1.0 = factory; lower it to avoid clipping)",
+      "type": "number",
+      "min": 0.1,
+      "max": 2.0,
+      "step": 0.05,
+      "default": 1.0,
+      "group": "Audio level"
+    },
+    {
+      "key": "micGain",
+      "title": "Microphone gain before processing (90 = factory)",
+      "type": "number",
+      "min": 10,
+      "max": 150,
+      "step": 5,
+      "default": 90,
+      "group": "Audio level"
+    }
+  ],
+  "commands": []
+}

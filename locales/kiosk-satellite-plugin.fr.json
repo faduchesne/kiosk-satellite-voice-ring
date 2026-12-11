@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "respeaker-xvf3800-led-state",
+  "name": "Voice Ring – LED status for reSpeaker XVF3800",
+  "version": "1.0.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.11.14",
+  "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",
+  "description": "Colore l'anneau de LEDs d'un micro USB reSpeaker XVF3800 branché sur le kiosk selon l'état de Voice Satellite (repos, écoute, réflexion, réponse), et règle les niveaux de sortie du micro.",
+  "author": "Fabou",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "capabilities": [
+    "host.read",
+    "overlay",
+    "entities"
+  ],
+  "settings": [
+    {
+      "key": "ledControl",
+      "title": "Laisser le plugin contrôler les LEDs",
+      "description": "Désactivé : le plugin n'envoie aucune commande aux LEDs et laisse le micro faire ce qu'il veut. Les niveaux audio restent appliqués.",
+      "type": "boolean",
+      "default": true,
+      "group": "LEDs"
+    },
+    {
+      "key": "ledsOn",
+      "title": "LEDs allumées",
+      "description": "Désactivé : les LEDs restent éteintes quoi que fasse l'assistant. Existe aussi comme interrupteur dans Home Assistant.",
+      "type": "boolean",
+      "default": true,
+      "group": "LEDs"
+    },
+    {
+      "key": "stopBehavior",
+      "title": "À l'arrêt du plugin",
+      "description": "Ce que font les LEDs quand le plugin est arrêté, désactivé ou mis à jour.",
+      "type": "select",
+      "options": [
+        "Éteindre les LEDs",
+        "Les laisser telles quelles"
+      ],
+      "default": "Éteindre les LEDs",
+      "group": "LEDs"
+    },
+    {
+      "key": "idleEffect",
+      "title": "Effet : par défaut",
+      "type": "select",
+      "options": [
+        "Éteint",
+        "Respiration",
+        "Fixe",
+        "Arc-en-ciel"
+      ],
+      "default": "Éteint",
+      "group": "Par défaut (au repos)",
+      "description": "Ce que font les LEDs quand l'assistant ne fait rien. « Éteint » coupe l'animation d'origine du micro : les LEDs sont alors réservées à l'assistant."
+    },
+    {
+      "key": "idleColor",
+      "title": "Couleur : par défaut",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "Par défaut (au repos)"
+    },
+    {
+      "key": "listeningEffect",
+      "title": "Effet : à l'écoute",
+      "type": "select",
+      "options": [
+        "Éteint",
+        "Respiration",
+        "Fixe",
+        "Arc-en-ciel"
+      ],
+      "default": "Fixe",
+      "group": "À l'écoute"
+    },
+    {
+      "key": "listeningColor",
+      "title": "Couleur : à l'écoute",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "À l'écoute"
+    },
+    {
+      "key": "processingEffect",
+      "title": "Effet : réflexion",
+      "type": "select",
+      "options": [
+        "Éteint",
+        "Respiration",
+        "Fixe",
+        "Arc-en-ciel"
+      ],
+      "default": "Respiration",
+      "group": "Réflexion"
+    },
+    {
+      "key": "processingColor",
+      "title": "Couleur : réflexion",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "Réflexion"
+    },
+    {
+      "key": "respondingEffect",
+      "title": "Effet : réponse",
+      "type": "select",
+      "options": [
+        "Éteint",
+        "Respiration",
+        "Fixe",
+        "Arc-en-ciel"
+      ],
+      "default": "Fixe",
+      "group": "Réponse"
+    },
+    {
+      "key": "respondingColor",
+      "title": "Couleur : réponse",
+      "type": "color",
+      "default": "#00C070",
+      "group": "Réponse"
+    },
+    {
+      "key": "nightMode",
+      "title": "Éteindre les LEDs la nuit",
+      "description": "Entre les deux heures ci-dessous, les LEDs restent éteintes quoi que fasse l'assistant.",
+      "type": "boolean",
+      "default": false,
+      "group": "Mode nuit"
+    },
+    {
+      "key": "nightStart",
+      "title": "Début de la nuit (HH:MM)",
+      "type": "string",
+      "default": "23:00",
+      "group": "Mode nuit"
+    },
+    {
+      "key": "nightEnd",
+      "title": "Fin de la nuit (HH:MM)",
+      "type": "string",
+      "default": "07:00",
+      "group": "Mode nuit"
+    },
+    {
+      "key": "brightness",
+      "title": "Luminosité",
+      "description": "De 1 (très faible) à 255 (maximum). S'applique à tous les effets.",
+      "type": "number",
+      "min": 1,
+      "max": 255,
+      "step": 1,
+      "default": 128,
+      "group": "Apparence"
+    },
+    {
+      "key": "swapRedBlue",
+      "title": "Inverser rouge et bleu (si les couleurs sont fausses)",
+      "type": "boolean",
+      "default": false,
+      "group": "Apparence"
+    },
+    {
+      "key": "asrOutGain",
+      "title": "Gain de sortie du canal ASR (1,0 = usine ; baisse pour éviter la saturation)",
+      "type": "number",
+      "min": 0.1,
+      "max": 2.0,
+      "step": 0.05,
+      "default": 1.0,
+      "group": "Niveau audio"
+    },
+    {
+      "key": "micGain",
+      "title": "Gain des micros avant traitement (90 = usine)",
+      "type": "number",
+      "min": 10,
+      "max": 150,
+      "step": 5,
+      "default": 90,
+      "group": "Niveau audio"
+    }
+  ],
+  "commands": []
+}

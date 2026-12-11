@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "respeaker-xvf3800-led-state",
+  "name": "Voice Ring – LED status for reSpeaker XVF3800",
+  "version": "1.0.0",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.11.14",
+  "entryClass": "fr.fabou.kiosk.respeakerled.RespeakerLedPlugin",
+  "description": "Colorea el anillo de LEDs de un micrófono USB reSpeaker XVF3800 conectado al kiosk según el estado de Voice Satellite (reposo, escucha, reflexión, respuesta) y ajusta los niveles de salida del micrófono.",
+  "author": "Fabou",
+  "license": "Apache-2.0",
+  "icon": "icon.png",
+  "capabilities": [
+    "host.read",
+    "overlay",
+    "entities"
+  ],
+  "settings": [
+    {
+      "key": "ledControl",
+      "title": "Dejar que el plugin controle los LEDs",
+      "description": "Desactivado: el plugin no envía ningún comando a los LEDs y deja el micrófono como está. Los niveles de audio se siguen aplicando.",
+      "type": "boolean",
+      "default": true,
+      "group": "LEDs"
+    },
+    {
+      "key": "ledsOn",
+      "title": "LEDs encendidos",
+      "description": "Desactivado: los LEDs permanecen apagados haga lo que haga el asistente. También existe como interruptor en Home Assistant.",
+      "type": "boolean",
+      "default": true,
+      "group": "LEDs"
+    },
+    {
+      "key": "stopBehavior",
+      "title": "Al detenerse el plugin",
+      "description": "Qué hacen los LEDs cuando el plugin se detiene, se desactiva o se actualiza.",
+      "type": "select",
+      "options": [
+        "Apagar los LEDs",
+        "Dejarlos como están"
+      ],
+      "default": "Apagar los LEDs",
+      "group": "LEDs"
+    },
+    {
+      "key": "idleEffect",
+      "title": "Efecto: por defecto",
+      "type": "select",
+      "options": [
+        "Apagado",
+        "Respiración",
+        "Fijo",
+        "Arcoíris"
+      ],
+      "default": "Apagado",
+      "group": "Por defecto (reposo)",
+      "description": "Qué hacen los LEDs cuando el asistente no hace nada. «Apagado» desactiva la animación propia del micrófono: así los LEDs quedan reservados para el asistente."
+    },
+    {
+      "key": "idleColor",
+      "title": "Color: por defecto",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "Por defecto (reposo)"
+    },
+    {
+      "key": "listeningEffect",
+      "title": "Efecto: escuchando",
+      "type": "select",
+      "options": [
+        "Apagado",
+        "Respiración",
+        "Fijo",
+        "Arcoíris"
+      ],
+      "default": "Fijo",
+      "group": "Escuchando"
+    },
+    {
+      "key": "listeningColor",
+      "title": "Color: escuchando",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "Escuchando"
+    },
+    {
+      "key": "processingEffect",
+      "title": "Efecto: reflexión",
+      "type": "select",
+      "options": [
+        "Apagado",
+        "Respiración",
+        "Fijo",
+        "Arcoíris"
+      ],
+      "default": "Respiración",
+      "group": "Reflexión"
+    },
+    {
+      "key": "processingColor",
+      "title": "Color: reflexión",
+      "type": "color",
+      "default": "#0080FF",
+      "group": "Reflexión"
+    },
+    {
+      "key": "respondingEffect",
+      "title": "Efecto: respuesta",
+      "type": "select",
+      "options": [
+        "Apagado",
+        "Respiración",
+        "Fijo",
+        "Arcoíris"
+      ],
+      "default": "Fijo",
+      "group": "Respuesta"
+    },
+    {
+      "key": "respondingColor",
+      "title": "Color: respuesta",
+      "type": "color",
+      "default": "#00C070",
+      "group": "Respuesta"
+    },
+    {
+      "key": "nightMode",
+      "title": "Apagar los LEDs por la noche",
+      "description": "Entre las dos horas siguientes los LEDs permanecen apagados haga lo que haga el asistente.",
+      "type": "boolean",
+      "default": false,
+      "group": "Modo noche"
+    },
+    {
+      "key": "nightStart",
+      "title": "Inicio de la noche (HH:MM)",
+      "type": "string",
+      "default": "23:00",
+      "group": "Modo noche"
+    },
+    {
+      "key": "nightEnd",
+      "title": "Fin de la noche (HH:MM)",
+      "type": "string",
+      "default": "07:00",
+      "group": "Modo noche"
+    },
+    {
+      "key": "brightness",
+      "title": "Brillo",
+      "description": "De 1 (muy tenue) a 255 (máximo). Se aplica a todos los efectos.",
+      "type": "number",
+      "min": 1,
+      "max": 255,
+      "step": 1,
+      "default": 128,
+      "group": "Aspecto"
+    },
+    {
+      "key": "swapRedBlue",
+      "title": "Intercambiar rojo y azul (si los colores son erróneos)",
+      "type": "boolean",
+      "default": false,
+      "group": "Aspecto"
+    },
+    {
+      "key": "asrOutGain",
+      "title": "Ganancia de salida del canal ASR (1,0 = fábrica; bájala para evitar saturación)",
+      "type": "number",
+      "min": 0.1,
+      "max": 2.0,
+      "step": 0.05,
+      "default": 1.0,
+      "group": "Nivel de audio"
+    },
+    {
+      "key": "micGain",
+      "title": "Ganancia de los micrófonos antes del procesado (90 = fábrica)",
+      "type": "number",
+      "min": 10,
+      "max": 150,
+      "step": 5,
+      "default": 90,
+      "group": "Nivel de audio"
+    }
+  ],
+  "commands": []
+}
